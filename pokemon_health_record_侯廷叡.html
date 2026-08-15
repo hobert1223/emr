@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokémon × 個人電子病歷</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --blue:#2563eb;--light:#dbeafe;--deep:#172554;
+    --cyan:#38bdf8;--white:rgba(255,255,255,.92);
+  }
+  body{
+    margin:0;
+    font-family:"Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+    color:#172554;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 15%,rgba(255,255,255,.95) 0 4%,transparent 4.5%),
+      radial-gradient(circle at 85% 22%,rgba(255,255,255,.8) 0 3%,transparent 3.5%),
+      linear-gradient(135deg,#bfdbfe 0%,#e0f2fe 45%,#dbeafe 100%);
+    overflow-x:hidden;
+  }
+
+  /* Pokémon-inspired decorative background */
+  body:before,body:after{
+    content:"";
+    position:fixed;
+    z-index:-1;
+    pointer-events:none;
+    opacity:.16;
+  }
+  body:before{
+    width:280px;height:280px;right:-70px;top:70px;
+    border-radius:50%;
+    background:
+      linear-gradient(#ef4444 0 47%,#172554 47% 53%,#fff 53%);
+    border:12px solid #172554;
+    box-shadow:inset 0 0 0 12px rgba(255,255,255,.8);
+  }
+  body:after{
+    width:180px;height:180px;left:-55px;bottom:40px;
+    border-radius:50%;
+    background:
+      radial-gradient(circle,#fff 0 13%,#172554 14% 19%,transparent 20%),
+      linear-gradient(#f87171 0 47%,#172554 47% 53%,#fff 53%);
+    border:9px solid #172554;
+  }
+
+  header{
+    position:sticky;top:0;z-index:10;
+    backdrop-filter:blur(14px);
+    background:rgba(255,255,255,.78);
+    border-bottom:1px solid rgba(37,99,235,.18);
+  }
+  .nav{
+    max-width:1180px;margin:auto;padding:15px 22px;
+    display:flex;align-items:center;justify-content:space-between;gap:15px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:20px}
+  .pokeball{
+    width:38px;height:38px;border:4px solid #172554;border-radius:50%;
+    background:linear-gradient(#ef4444 0 45%,#172554 45% 55%,#fff 55%);
+    position:relative;box-shadow:0 4px 10px rgba(23,37,84,.2)
+  }
+  .pokeball:after{content:"";position:absolute;width:11px;height:11px;background:#fff;border:3px solid #172554;border-radius:50%;left:9px;top:9px}
+  select{
+    border:1px solid #93c5fd;border-radius:12px;padding:9px 12px;
+    background:#fff;color:#172554;font-weight:700;cursor:pointer;
+  }
+
+  main{max-width:1180px;margin:auto;padding:38px 22px 60px}
+  .hero{
+    display:grid;grid-template-columns:1.4fr .6fr;gap:24px;align-items:center;
+    margin-bottom:25px;
+  }
+  .hero-card,.card{
+    background:var(--white);
+    border:1px solid rgba(147,197,253,.65);
+    box-shadow:0 18px 45px rgba(30,64,175,.12);
+    border-radius:24px;
+  }
+  .hero-card{padding:34px}
+  .eyebrow{color:#2563eb;font-weight:900;letter-spacing:1.5px;font-size:13px}
+  h1{font-size:clamp(30px,5vw,52px);margin:8px 0 12px;line-height:1.08}
+  .hero p{font-size:16px;color:#475569;line-height:1.8;margin:0}
+  .trainer{
+    min-height:220px;display:flex;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;padding:25px;
+  }
+  .trainer-icon{
+    width:150px;height:150px;border-radius:50%;
+    background:linear-gradient(145deg,#60a5fa,#2563eb);
+    box-shadow:0 20px 35px rgba(37,99,235,.25);
+    display:flex;align-items:center;justify-content:center;
+    font-size:78px;border:8px solid rgba(255,255,255,.85);
+  }
+  .spark{position:absolute;font-size:25px;color:#facc15}
+  .s1{top:25px;left:28px}.s2{right:28px;top:55px}.s3{bottom:22px;left:50px}
+
+  .tabs{
+    display:flex;gap:9px;flex-wrap:wrap;margin:18px 0;
+  }
+  .tab{
+    border:0;background:rgba(255,255,255,.75);color:#1e3a8a;
+    padding:11px 15px;border-radius:14px;font-weight:800;cursor:pointer;
+    transition:.2s;box-shadow:0 4px 12px rgba(30,64,175,.08)
+  }
+  .tab:hover,.tab.active{background:#2563eb;color:#fff;transform:translateY(-1px)}
+
+  .panel{display:none}.panel.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .card{padding:22px}
+  .card h2{font-size:18px;margin:0 0 15px;display:flex;gap:8px;align-items:center}
+  .field{margin:12px 0}
+  label{display:block;font-weight:800;font-size:13px;margin-bottom:6px;color:#334155}
+  input,textarea{
+    width:100%;border:1px solid #bfdbfe;border-radius:12px;padding:11px 12px;
+    font:inherit;background:#f8fbff;color:#172554;outline:none;
+  }
+  input:focus,textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px #dbeafe}
+  textarea{min-height:100px;resize:vertical}
+  .full{grid-column:1/-1}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#dbeafe;color:#1d4ed8;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:800}
+  .save{
+    margin-top:18px;border:0;border-radius:14px;padding:12px 20px;
+    background:#2563eb;color:#fff;font-weight:900;cursor:pointer;
+    box-shadow:0 8px 18px rgba(37,99,235,.22)
+  }
+  .save:hover{background:#1d4ed8}
+  .notice{
+    margin-top:20px;padding:14px 16px;border-radius:15px;
+    background:#eff6ff;border-left:5px solid #38bdf8;color:#334155;line-height:1.7;font-size:13px
+  }
+  footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
+
+  @media(max-width:760px){
+    .hero{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .full{grid-column:auto}
+    .nav{padding:12px 15px}
+    main{padding:25px 15px 45px}
+    .hero-card{padding:25px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand"><div class="pokeball"></div><span data-i18n="brand">Pokémon 個人電子病歷</span></div>
+    <select id="language" aria-label="Language">
+      <option value="zh">繁體中文</option>
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+      <option value="ko">한국어</option>
+      <option value="vi">Tiếng Việt</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-card">
+      <div class="eyebrow" data-i18n="eyebrow">TRAINER HEALTH RECORD</div>
+      <h1 data-i18n="title">我的健康冒險圖鑑</h1>
+      <p data-i18n="intro">把重要的個人健康資訊整理在一起，就像管理自己的寶可夢圖鑑一樣，清楚、直覺又好找。</p>
+    </div>
+    <div class="card trainer">
+      <span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span>
+      <div class="trainer-icon">⚕️</div>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="personal" data-i18n="tabPersonal">👤 個人史</button>
+    <button class="tab" data-panel="disease" data-i18n="tabDisease">🩺 疾病史</button>
+    <button class="tab" data-panel="family" data-i18n="tabFamily">👨‍👩‍👧 家族史</button>
+    <button class="tab" data-panel="surgery" data-i18n="tabSurgery">🏥 手術史</button>
+    <button class="tab" data-panel="medicine" data-i18n="tabMedicine">💊 用藥史</button>
+  </div>
+
+  <section id="personal" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h2>👤 <span data-i18n="basic">基本資料</span></h2>
+        <div class="field"><label data-i18n="name">姓名</label><input id="name" value="侯廷叡" placeholder="請輸入姓名"></div>
+        <div class="field"><label data-i18n="birth">出生日期</label><input id="birth" type="date" value="2010-12-23"></div>
+        <div class="field"><label data-i18n="blood">血型</label><input id="blood" value="O 型" placeholder="例如：A 型"></div>
+        <div class="field"><label>國籍</label><input id="nationality" value="中華民國"></div>
+        <div class="field"><label>生理性別</label><input id="sex" value="男"></div>
+        <div class="field"><label>身高</label><input id="height" value="185 公分"></div>
+        <div class="field"><label>體重</label><input id="weight" value="74 公斤"></div>
+      </div>
+      <div class="card">
+        <h2>📋 <span data-i18n="contact">健康資訊</span></h2>
+        <div class="field"><label data-i18n="allergy">過敏史</label><input id="allergy" value="氣喘" placeholder="例如：無"></div>
+        <div class="field"><label data-i18n="emergency">緊急聯絡資訊</label><input id="emergency" placeholder="請輸入聯絡人與電話"></div>
+        <div class="field"><label data-i18n="habits">生活習慣</label><textarea id="habits" placeholder="睡眠、運動等"></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="disease" class="panel">
+    <div class="grid">
+      <div class="card full">
+        <h2>🩺 <span data-i18n="diseaseTitle">疾病史</span></h2>
+        <div class="field"><label data-i18n="diseaseLabel">曾診斷的疾病／重要病史</label><textarea id="diseaseText" placeholder="請輸入內容">氣喘</textarea></div>
+        <div class="chips"><span class="chip">Health</span><span class="chip">Medical Record</span><span class="chip">Trainer Log</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="family" class="panel">
+    <div class="grid">
+      <div class="card full">
+        <h2>👨‍👩‍👧 <span data-i18n="familyTitle">過去家族史</span></h2>
+        <div class="field"><label data-i18n="familyLabel">家族重要疾病或健康資訊</label><textarea id="familyText" placeholder="請輸入內容"></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="surgery" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>🏥 <span data-i18n="surgeryTitle">手術紀錄</span></h2>
+        <div class="field"><label data-i18n="surgeryDate">日期</label><input id="surgeryDate" type="date"></div>
+        <div class="field"><label data-i18n="surgeryName">手術名稱</label><input id="surgeryName" value="扁桃腺手術"></div>
+      </div>
+      <div class="card">
+        <h2>📝 <span data-i18n="notes">備註</span></h2>
+        <textarea id="surgeryNotes" placeholder="手術相關備註"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section id="medicine" class="panel">
+    <div class="grid">
+      <div class="card full">
+        <h2>💊 <span data-i18n="medicineTitle">用藥紀錄</span></h2>
+        <div class="field"><label data-i18n="medicineLabel">藥物名稱、使用方式與備註</label><textarea id="medicineText" placeholder="請輸入內容"></textarea></div>
+        <div class="field"><label>疫苗紀錄</label><textarea id="vaccineText" placeholder="請輸入疫苗紀錄">COVID-19 疫苗：已接種 2 劑</textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <button class="save" id="saveBtn">💾 儲存目前資料</button>
+  <div class="notice" data-i18n="notice">提醒：這是一個前端展示／個人整理用的網頁，不取代正式醫療系統。資料只會儲存在此瀏覽器的 localStorage。</div>
+</main>
+
+<footer>Pokémon-inspired Health Journal · HTML + CSS + JavaScript</footer>
+
+<script>
+const translations={
+  zh:{
+    brand:"Pokémon 個人電子病歷",eyebrow:"TRAINER HEALTH RECORD",title:"我的健康冒險圖鑑",
+    intro:"把重要的個人健康資訊整理在一起，就像管理自己的寶可夢圖鑑一樣，清楚、直覺又好找。",
+    tabPersonal:"👤 個人史",tabDisease:"🩺 疾病史",tabFamily:"👨‍👩‍👧 家族史",tabSurgery:"🏥 手術史",tabMedicine:"💊 用藥史",
+    basic:"基本資料",name:"姓名",birth:"出生日期",blood:"血型",contact:"健康資訊",allergy:"過敏史",emergency:"緊急聯絡資訊",habits:"生活習慣",
+    diseaseTitle:"疾病史",diseaseLabel:"曾診斷的疾病／重要病史",familyTitle:"過去家族史",familyLabel:"家族重要疾病或健康資訊",
+    surgeryTitle:"手術紀錄",surgeryDate:"日期",surgeryName:"手術名稱",notes:"備註",medicineTitle:"用藥紀錄",medicineLabel:"藥物名稱、使用方式與備註",
+    notice:"提醒：這是一個前端展示／個人整理用的網頁，不取代正式醫療系統。資料只會儲存在此瀏覽器的 localStorage。"
+  },
+  en:{
+    brand:"Pokémon Personal Medical Record",eyebrow:"TRAINER HEALTH RECORD",title:"My Health Adventure",
+    intro:"Keep important health information organized in one place—clear, intuitive, and easy to find.",
+    tabPersonal:"👤 Personal",tabDisease:"🩺 Medical History",tabFamily:"👨‍👩‍👧 Family History",tabSurgery:"🏥 Surgery",tabMedicine:"💊 Medication",
+    basic:"Basic Information",name:"Name",birth:"Date of Birth",blood:"Blood Type",contact:"Health Information",allergy:"Allergies",emergency:"Emergency Contact",habits:"Lifestyle",
+    diseaseTitle:"Medical History",diseaseLabel:"Diagnosed conditions / important history",familyTitle:"Family History",familyLabel:"Important family health information",
+    surgeryTitle:"Surgery Record",surgeryDate:"Date",surgeryName:"Procedure",notes:"Notes",medicineTitle:"Medication Record",medicineLabel:"Medication, usage and notes",
+    notice:"Note: This is a front-end personal record demo, not a replacement for a formal medical system. Data is stored only in this browser's localStorage."
+  },
+  ja:{
+    brand:"Pokémon 個人健康記録",eyebrow:"TRAINER HEALTH RECORD",title:"わたしの健康冒険図鑑",
+    intro:"大切な健康情報を一か所に整理。わかりやすく、直感的に確認できます。",
+    tabPersonal:"👤 個人歴",tabDisease:"🩺 病歴",tabFamily:"👨‍👩‍👧 家族歴",tabSurgery:"🏥 手術歴",tabMedicine:"💊 服薬歴",
+    basic:"基本情報",name:"氏名",birth:"生年月日",blood:"血液型",contact:"健康情報",allergy:"アレルギー",emergency:"緊急連絡先",habits:"生活習慣",
+    diseaseTitle:"病歴",diseaseLabel:"診断された病気／重要な病歴",familyTitle:"家族歴",familyLabel:"家族の重要な健康情報",
+    surgeryTitle:"手術記録",surgeryDate:"日付",surgeryName:"手術名",notes:"備考",medicineTitle:"服薬記録",medicineLabel:"薬名、使用方法、備考",
+    notice:"これは個人整理用のフロントエンドデモです。正式な医療システムの代わりにはなりません。データはこのブラウザのlocalStorageにのみ保存されます。"
+  },
+  ko:{
+    brand:"Pokémon 개인 건강 기록",eyebrow:"TRAINER HEALTH RECORD",title:"나의 건강 모험 도감",
+    intro:"중요한 건강 정보를 한곳에 정리하여 쉽고 직관적으로 확인할 수 있습니다.",
+    tabPersonal:"👤 개인력",tabDisease:"🩺 병력",tabFamily:"👨‍👩‍👧 가족력",tabSurgery:"🏥 수술력",tabMedicine:"💊 복약력",
+    basic:"기본 정보",name:"이름",birth:"생년월일",blood:"혈액형",contact:"건강 정보",allergy:"알레르기",emergency:"긴급 연락처",habits:"생활 습관",
+    diseaseTitle:"병력",diseaseLabel:"진단받은 질환 / 주요 병력",familyTitle:"가족력",familyLabel:"가족의 주요 건강 정보",
+    surgeryTitle:"수술 기록",surgeryDate:"날짜",surgeryName:"수술명",notes:"메모",medicineTitle:"복약 기록",medicineLabel:"약 이름, 복용 방법 및 메모",
+    notice:"이 페이지는 개인 기록용 프런트엔드 데모이며 공식 의료 시스템을 대체하지 않습니다. 데이터는 이 브라우저의 localStorage에만 저장됩니다."
+  },
+  vi:{
+    brand:"Pokémon Hồ sơ sức khỏe cá nhân",eyebrow:"TRAINER HEALTH RECORD",title:"Nhật ký sức khỏe của tôi",
+    intro:"Lưu các thông tin sức khỏe quan trọng ở một nơi, rõ ràng và dễ tìm.",
+    tabPersonal:"👤 Cá nhân",tabDisease:"🩺 Tiền sử bệnh",tabFamily:"👨‍👩‍👧 Tiền sử gia đình",tabSurgery:"🏥 Phẫu thuật",tabMedicine:"💊 Thuốc",
+    basic:"Thông tin cơ bản",name:"Họ tên",birth:"Ngày sinh",blood:"Nhóm máu",contact:"Thông tin sức khỏe",allergy:"Dị ứng",emergency:"Liên hệ khẩn cấp",habits:"Thói quen sinh hoạt",
+    diseaseTitle:"Tiền sử bệnh",diseaseLabel:"Bệnh đã được chẩn đoán / tiền sử quan trọng",familyTitle:"Tiền sử gia đình",familyLabel:"Thông tin sức khỏe quan trọng của gia đình",
+    surgeryTitle:"Lịch sử phẫu thuật",surgeryDate:"Ngày",surgeryName:"Tên phẫu thuật",notes:"Ghi chú",medicineTitle:"Lịch sử dùng thuốc",medicineLabel:"Tên thuốc, cách dùng và ghi chú",
+    notice:"Đây là bản demo giao diện dùng để ghi chép cá nhân, không thay thế hệ thống y tế chính thức. Dữ liệu chỉ được lưu trong localStorage của trình duyệt này."
+  }
+};
+
+const inputs=[...document.querySelectorAll("input,textarea")];
+const storageKey="pokemonHealthRecord";
+const saved=JSON.parse(localStorage.getItem(storageKey)||"{}");
+inputs.forEach(el=>{if(saved[el.id]!==undefined)el.value=saved[el.id]});
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.panel).classList.add("active");
+  });
+});
+
+document.getElementById("saveBtn").addEventListener("click",()=>{
+  const data={}; inputs.forEach(el=>data[el.id]=el.value);
+  localStorage.setItem(storageKey,JSON.stringify(data));
+  alert("資料已儲存！");
+});
+
+function setLanguage(lang){
+  const t=translations[lang];
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const key=el.dataset.i18n;if(t[key])el.textContent=t[key];
+  });
+  document.documentElement.lang={zh:"zh-Hant",en:"en",ja:"ja",ko:"ko",vi:"vi"}[lang];
+}
+document.getElementById("language").addEventListener("change",e=>{
+  setLanguage(e.target.value);
+  localStorage.setItem("pokemonLang",e.target.value);
+});
+const lang=localStorage.getItem("pokemonLang")||"zh";
+document.getElementById("language").value=lang;
+setLanguage(lang);
+</script>
+</body>
+</html>
